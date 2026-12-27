@@ -9,6 +9,8 @@ QuickJS: MIT
 FFmpeg: GPL 3, with x264 and x265 (GPL 2 or later)
 YTDLnis packages, which hold them for Android: GPL 3
 
+Its own code includes the My Apps SDK: MIT
+
 Python modules
 mutagen: GPL 2 or later
 pycryptodomex: BSD and public domain

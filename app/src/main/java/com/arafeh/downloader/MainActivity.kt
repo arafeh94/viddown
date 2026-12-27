@@ -139,7 +139,7 @@ class MainActivity : Activity() {
         private var clip: Clip? = null
         private val picture = Picture(context)
         private val title = text("", 15, bold = true); private val sub = text("", 13, R.color.f3); private val place = text("", 13, R.color.f2).apply { setPadding(0, 0, 0, dp(4)) }
-        private val action = text("", 14, R.color.ac, true).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.END; minWidth = dp(48); setPadding(dp(10), 0, dp(12), dp(4)); press(16) { act() } }
+        private val action = text("", 14, R.color.ac, true).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.END; minWidth = dp(48); setPadding(dp(2), 0, dp(12), dp(4)); press(16) { act() } }
         private val more = FrameLayout(context).apply { addView(icon(R.drawable.ic_more, R.color.f2), FrameLayout.LayoutParams(dp(20), dp(20), Gravity.TOP or Gravity.END).apply { topMargin = dp(13); marginEnd = dp(10) }); press(16) { clip?.let(::more) } }
         init {
             gravity = Gravity.CENTER_VERTICAL; background = shape(R.color.card, 16); minimumHeight = dp(88)

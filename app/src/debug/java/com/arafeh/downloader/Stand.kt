@@ -12,13 +12,13 @@ import kotlin.concurrent.thread
  *     adb shell run-as com.arafeh.downloader sh -c 'echo ann phone > files/stand'
  */
 object Stand {
-    private const val PC = "http://10.0.2.2" // seen from the emulator; the server runs with PORTS=8198,8197
+    private const val PC = "http://10.0.2.2" // seen from the emulator; the server runs with PORTS=8398,8397
     fun cloud(context: Context, listener: CloudListener): Cloud? {
         val (who, machine) = File(context.filesDir, "stand").takeIf { it.exists() }?.readText()?.trim()?.split(' ') ?: return null
-        val door = TestDoor(who, machine, "$PC:8198", "$PC:8197"); val ready = CountDownLatch(1)
+        val door = TestDoor(who, machine, "$PC:8398", "$PC:8397"); val ready = CountDownLatch(1)
         val kept = File(context.filesDir, "stand.key") // as My Apps keeps it, so a start without a network stays signed in
         if (kept.exists()) door.key = kept.readText()
         else { thread { runCatching { door.allow(); kept.writeText(door.key!!) }; ready.countDown() }; ready.await() }
-        return Cloud(context, listener, door = door, log = { android.util.Log.w("Downloader", "cloud: $it") }).also { it.files.server = "$PC:8198"; if (!it.isSignedIn) it.signedIn(android.content.Intent().putExtra("name", "Ann Test").putExtra("email", "ann@example.com")) }
+        return Cloud(context, listener, door = door, log = { android.util.Log.w("Downloader", "cloud: $it") }).also { it.files.server = "$PC:8398"; if (!it.isSignedIn) it.signedIn(android.content.Intent().putExtra("name", "Ann Test").putExtra("email", "ann@example.com")) }
     }
 }

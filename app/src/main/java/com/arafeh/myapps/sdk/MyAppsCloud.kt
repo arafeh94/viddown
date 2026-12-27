@@ -599,6 +599,7 @@ class Cloud(context: Context, private val listener: CloudListener, database: Str
                 } catch (e: IOException) { problem = e as? CloudException ?: CloudException("Can't reach My Apps.", "offline", e)
                 } catch (e: JSONException) { problem = CloudException("My Apps answered something else.", "offline", e)
                 } catch (e: SecurityException) { problem = CloudException("Can't read or write that file.", "disk", e) }
+                catch (e: RuntimeException) { if (!t.over) throw e } // a line that was cut while it was used can end like this
                 after(); t.ended.countDown()
                 if (problem?.code == "signed-out") wake.release() // the next answer about sync says it properly
                 main.post { if (t.end()) { val p = problem; @Suppress("UNCHECKED_CAST") if (p != null) failed(p) else done(said as T) } }
