@@ -13,6 +13,12 @@ private fun clip(n: Int = 1, file: String? = null, until: Long = 0, uri: String?
 private fun f(n: Int) = "%032x".format(n)
 
 class ClipsTest {
+    @Test fun whatWaitedGoesOnOnlyForTheSamePerson() {
+        assertEquals(listOf("v:1" to "ab"), Clips.again(setOf("v:1 ab"), "Ann@example.com", "ann@example.com"))
+        assertEquals(emptyList<Pair<String, String>>(), Clips.again(setOf("v:1 ab"), "ann@example.com", "bob@example.com"))
+        assertEquals(emptyList<Pair<String, String>>(), Clips.again(setOf("v:1 ab"), null, "bob@example.com"))
+    }
+
     @Test fun `days left in words`() {
         assertEquals(listOf("7 days left", "7 days left", "5 days left", "1 day left", "1 day left", "less than a day left", "less than a day left"),
             listOf(7 * DAY, 7 * DAY - 60_000, 5 * DAY, DAY + DAY / 3, DAY, DAY - 1, 1000).map(::left))

@@ -61,7 +61,7 @@ object Library : CloudListener {
         cloud.start()
         val names = clips.keys.map(::part)
         work.execute { app.cacheDir.listFiles()?.filter { it.name.startsWith("get-") && names.none { n -> it.name.startsWith(n) } }?.forEach { it.delete() } }
-        look(); plan()
+        look(); back(); plan()
     }
 
     // What the screens show
@@ -221,6 +221,8 @@ object Library : CloudListener {
 
     override fun signedOut() {
         uploads.stop(); getting.keys.toList().forEach(::stop); prefs.edit().remove("remove").apply()
+        val waited = clips.values.filter { it.upload != null }.map { "${it.id} ${it.upload}" }
+        if (waited.isNotEmpty()) prefs.edit().putStringSet("waited", waited.toSet()).putString("waitedFor", prefs.getString("who", null)).apply()
         clips.values.toList().forEach { put(Clips.signedOut(it), it.id) }
         plan(); changed()
     }
@@ -231,7 +233,16 @@ object Library : CloudListener {
     /** A screen shows the list; the next one comes before the last one goes. */
     fun watch(on: Boolean) { watching += if (on) 1 else -1; cloud.live = watching > 0 }
 
-    fun signIn(result: Intent?) { cloud.signedIn(result); changed() }
+    fun signIn(result: Intent?) { cloud.signedIn(result); back(); changed() }
+
+    /** What waited when this same person signed out waits again; for anybody else it is forgotten. */
+    private fun back() {
+        val who = cloud.accountEmail ?: return
+        val waited = Clips.again(prefs.getStringSet("waited", null).orEmpty(), prefs.getString("waitedFor", null), who)
+        prefs.edit().putString("who", who).remove("waited").remove("waitedFor").apply()
+        if (sharing) for ((id, file) in waited) clips[id]?.takeIf { it.here && it.file == null && it.upload == null }?.let { put(it.copy(upload = file)) }
+        plan()
+    }
 
     // On this phone
 

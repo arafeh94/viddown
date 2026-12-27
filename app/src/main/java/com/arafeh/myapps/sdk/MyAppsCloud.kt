@@ -153,7 +153,7 @@ class Cloud(context: Context, private val listener: CloudListener, database: Str
         val s = HashMap<String, String>()
         db.rawQuery("SELECT k, v FROM state", null).use { while (it.moveToNext()) s[it.getString(0)] = it.getString(1) }
         if (s["signedIn"] == "1") {
-            signedIn = true; name = s["name"]; email = s["email"]; epoch = s["epoch"]; fresh = s["fresh"] == "1"
+            signedIn = true; name = s["name"]; email = s["email"]; epoch = s["epoch"]?.takeIf { it != "null" }; fresh = s["fresh"] == "1"
             last = s["last"]?.toLong() ?: 0; newest = s["newest"]?.toLong() ?: 0; item = s["item"]?.toInt() ?: MAX_ITEM; now = CloudStatus.Connecting
         }
     }
@@ -328,7 +328,7 @@ class Cloud(context: Context, private val listener: CloudListener, database: Str
             db.beginTransaction()
             try {
                 sent.forEach { db.delete("outbox", "n = ?", arrayOf("${it.first}")) } // one that changed again meanwhile has another number, and stays
-                if (epoch == null) epoch = answer.getString("epoch")
+                if (epoch == null) epoch = epochOf(answer)
                 write(); db.setTransactionSuccessful()
             } finally { db.endTransaction() }
         }
@@ -371,11 +371,13 @@ class Cloud(context: Context, private val listener: CloudListener, database: Str
         synchronized(gate) {
             if (t != turn) return false
             val more = answer.getBoolean("more")
-            epoch = if (answer.isNull("epoch")) null else answer.getString("epoch"); last = answer.getLong("last"); newest = maxOf(newest, top); if (!more) fresh = false
+            epoch = epochOf(answer); last = answer.getLong("last"); newest = maxOf(newest, top); if (!more) fresh = false
             write(); return more
         }
     }
 
+    /** None while the account has nothing for this app. Android's getString would make the word "null" of that, and an SDK before 27 December 2026 kept it. */
+    private fun epochOf(answer: JSONObject): String? = if (answer.isNull("epoch")) null else answer.getString("epoch")
     /** Nothing this phone knows about the account's numbers counts any more. */
     private fun startAgain() { epoch = null; last = 0; fresh = true; asked = false }
 
@@ -559,7 +561,7 @@ class Cloud(context: Context, private val listener: CloudListener, database: Str
                 while (true) {
                     val said = t.trying { say("POST /v1/files/$id/get", JSONObject()) }; val size = said.getJSONObject("file").getLong("size")
                     if (part.length() > size) part.delete()
-                    if (part.length() == size) break
+                    if (part.length() == size) { t.moved(size, size, progress); break }
                     val before = part.length()
                     try { receive(t, id, said.getString("ticket"), part, size, progress) } catch (e: IOException) { if (part.length() > before) t.tries = 0; t.rest(e) }
                 }
@@ -580,11 +582,10 @@ class Cloud(context: Context, private val listener: CloudListener, database: Str
 
         private fun <T> transfer(id: String, network: Network?, failed: (CloudException) -> Unit, done: (T) -> Unit, work: (CloudTransfer) -> T): CloudTransfer {
             require(fileId.matches(id)) { "An id has 32 hex digits" }
-            val t = CloudTransfer(network)
+            val t = CloudTransfer(network); val (before, free) = synchronized(going) { val b = going[id]; if (b != null && !b.over) b to false else { going[id] = t; b to true } }
             later(t, failed, done, { synchronized(going) { if (going[id] === t) going.remove(id) } }) {
-                val before = synchronized(going) { going[id]?.also { if (!it.over) throw CloudException("This file is on its way already.", "going") } }
+                if (!free) throw CloudException("This file is on its way already.", "going")
                 before?.ended?.await(60, TimeUnit.SECONDS) // it was cancelled, and still writes its last bytes
-                synchronized(going) { if (going[id].let { it != null && it !== before }) throw CloudException("This file is on its way already.", "going"); going[id] = t }
                 work(t)
             }
             return t

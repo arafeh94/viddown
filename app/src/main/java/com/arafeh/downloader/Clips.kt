@@ -22,6 +22,9 @@ fun left(ms: Long): String { val day = 86_400_000L; val n = (ms + day / 2) / day
 
 /** What the devices of a person tell each other about a video, and what a row becomes when they do. The Windows app has the same rules. */
 object Clips {
+    /** Row and upload id of what waited ("row upload") when [was] signed out, if [now] is the same person. */
+    fun again(waited: Set<String>, was: String?, now: String) = if (was == null || !was.equals(now, true)) emptyList() else waited.map { it.substringBefore(' ') to it.substringAfter(' ') }
+
     const val DAYS = 7
     const val THUMB = 30_000 // letters
     private val ID = Regex("v:[0-9a-f]{16}"); private val FILE = Regex("[0-9a-f]{32}")

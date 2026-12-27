@@ -1,7 +1,7 @@
 {
   "name": "VidDown",
   "tagline": "Save videos from their links",
-  "description": "Share or paste the link of a video and save it on your phone, as a video or only its sound. Free software under the GPL 3, source code at github.com/arafeh94/viddown.",
+  "description": "Share or paste the link of a video and save it on your phone, as a video or only its sound. Signed in with My Apps, your videos are also on your other devices for 7 days. Free software under the GPL 3, source code at github.com/arafeh94/viddown.",
   "category": "Tools",
   "color": "#372651"
 }
