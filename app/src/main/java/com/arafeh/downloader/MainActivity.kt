@@ -38,7 +38,7 @@ class MainActivity : Activity() {
             text("Videos from YouTube, TikTok and Instagram", 15, R.color.f2, lines = 2).at(top = 6),
             field.at(top = 24), wrong,
             buttons(button("Paste", false) { paste() }, button("Download") { go() }).at(top = 12),
-            card(line(column(text("Update", 16), version.at(top = 2)).at(0, weight = 1f), update)).at(top = 32),
+            card(line(column(text("Site support", 16), version.at(top = 2)).at(0, weight = 1f), update)).at(top = 32),
             card(account).at(top = 12))
         val root = ScrollView(this).apply { addView(page); isFillViewport = true; clipToPadding = false }
         setContentView(root)

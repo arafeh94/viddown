@@ -61,6 +61,9 @@ object Engine {
         val mark = File(home, "unpacked")
         val stamp = "${zip.length()} ${BuildConfig.VERSION_CODE}"
         if (mark.exists() && mark.readText() == stamp && script(context).exists()) return
+        // An app update must not bring back an older yt-dlp than the one the person has.
+        val had = File(home, "updated").takeIf { it.exists() }?.readText()
+        val kept = script(context).takeIf { had != null && it.exists() }?.readBytes()
         home.deleteRecursively()
         home.mkdirs()
         val root = home.canonicalPath + File.separator
@@ -75,6 +78,7 @@ object Engine {
             }
         }
         context.resources.openRawResource(com.deniscerri.ytdl.python.library.R.raw.ytdlp).use { i -> script(context).outputStream().use { i.copyTo(it) } }
+        if (had != null && kept != null && newer(had, version(context) ?: "0")) { script(context).writeBytes(kept); File(home, "updated").writeText(had) }
         mark.writeText(stamp)
     }
 
@@ -95,6 +99,7 @@ object Engine {
         val got = MessageDigest.getInstance("SHA-256").digest(part.readBytes()).joinToString("") { "%02x".format(it) }
         if (got != want) { part.delete(); error("The download doesn't match its checksum") }
         check(part.renameTo(script(context))) // in one step: a running yt-dlp keeps its old file
+        File(home(context), "updated").writeText(latest)
         return true
     }
 

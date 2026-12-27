@@ -4,7 +4,7 @@ package com.arafeh.downloader
 enum class Problem(val title: String, val text: String) {
     OFFLINE("No internet", "Check your connection and try again."),
     GONE("Can't open this video", "It is private, removed or not shown here."),
-    SIGN_IN("Instagram wants you to sign in", "This post can't be opened without an account."),
+    SIGN_IN("Instagram wants you to sign in", "This post can't be opened without an account.\nYour sign-in stays on this phone."),
     NO_VIDEO("No video here", "This post has no video in it."),
     LIVE("Still live", "Try again when the live video has ended."),
     PROTECTED("Can't save this video", "It is copy-protected."),
