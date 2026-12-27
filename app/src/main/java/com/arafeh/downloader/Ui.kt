@@ -2,7 +2,9 @@ package com.arafeh.downloader
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ClipData
 import android.content.Context
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -11,6 +13,7 @@ import android.graphics.Outline
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -26,6 +29,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
@@ -126,8 +130,8 @@ class Thumb(context: Context, small: Boolean) : FrameLayout(context) {
         loader.execute { val b = load(to) ?: return@execute; seen.put(to, b); main.post { if (url == to) picture.setImageBitmap(b) } }
     }
 
-    private companion object {
-        val seen = LruCache<String, Bitmap>(80); val loader = Executors.newFixedThreadPool(3); val main = Handler(Looper.getMainLooper())
+    companion object {
+        private val seen = LruCache<String, Bitmap>(80); private val loader = Executors.newFixedThreadPool(3); private val main = Handler(Looper.getMainLooper())
         fun load(url: String): Bitmap? = runCatching {
             val c = URL(url).openConnection() as HttpURLConnection
             c.connectTimeout = 8_000; c.readTimeout = 8_000
@@ -148,4 +152,17 @@ fun Activity.clearOfBars(root: View, set: (left: Int, top: Int, right: Int, bott
         else @Suppress("DEPRECATION") set(i.systemWindowInsetLeft, i.systemWindowInsetTop, i.systemWindowInsetRight, i.systemWindowInsetBottom)
         i
     }
+}
+
+fun Activity.openFile(uri: Uri, type: String) {
+    try { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, contentResolver.getType(uri) ?: type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
+    catch (_: android.content.ActivityNotFoundException) { Toast.makeText(this, "No app can open it", Toast.LENGTH_SHORT).show() }
+}
+
+fun Activity.shareFiles(uris: List<Uri>, type: String) {
+    val first = uris.firstOrNull() ?: return
+    val i = if (uris.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, first) else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+    i.type = contentResolver.getType(first) ?: type; i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    i.clipData = ClipData.newRawUri(null, first).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
+    startActivity(Intent.createChooser(i, null))
 }

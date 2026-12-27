@@ -1,7 +1,6 @@
 <!-- From the ClipVault design (screens.py) -->
 <resources>
     <color name="bg">#ECECEE</color>
-    <color name="page">#F5F5F6</color>
     <color name="card">#FFFFFF</color>
     <color name="fg">#1B1B1B</color>
     <color name="f2">#474747</color>

@@ -6,6 +6,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" /> <!-- sending goes on after a restart -->
+    <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
+
+    <queries><package android:name="com.arafeh.myapps" /></queries>
 
     <application
         android:name=".App"
@@ -41,6 +46,8 @@
 
         <activity android:name=".SignInActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".LicencesActivity" android:exported="false" />
+        <activity android:name=".SettingsActivity" android:exported="false" />
+        <service android:name=".ShareJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <service android:name=".DownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
 
         <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />

@@ -26,6 +26,7 @@ class Row(val link: Link) {
     var ticked = true
     var done = 0f // 0..1
     var saved: Uri? = null
+    var clip: String? = null // its row in the list
     var job = Job()
     val over get() = state == State.SAVED || state == State.FAILED || state == State.CANCELLED
 }
@@ -164,10 +165,14 @@ object Downloads {
                 if (job.cancelled) return@execute
                 val file = dir.listFiles().orEmpty().filter { it.name.startsWith("media.") && it.extension in setOf("mp4", "m4a", "mkv", "webm", "mov", "mp3") }.maxByOrNull { it.length() }
                 if (out!!.exit != 0 || file == null) { val why = problem(out.error, r.link); return@execute post(job) { r.state = State.FAILED; r.problem = why } }
-                val uri = save(file, v.title, audio)
+                val type = Clips.type(file.extension); val size = file.length()
+                val uri = save(file, v.title, audio, type)
                 main.post {
                     if (job.cancelled) lookers.execute { app.contentResolver.delete(uri, null, null) }
-                    else { r.saved = uri; r.done = 1f; r.state = State.SAVED; changed() }
+                    else {
+                        r.saved = uri; r.done = 1f; r.state = State.SAVED; changed()
+                        lookers.execute { Library.saved(v, uri, size, type, audio) { r.clip = it; changed() } }
+                    }
                 }
             } catch (e: Exception) {
                 note("download", e)
@@ -206,12 +211,11 @@ object Downloads {
         try { c.contentLengthLong.takeIf { c.responseCode == 200 && it > 0 } } finally { c.disconnect() }
     }.getOrNull()
 
-    private fun save(file: File, title: String, audio: Boolean): Uri {
+    fun save(file: File, title: String, audio: Boolean, type: String): Uri {
         val home = if (audio) MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) else MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        val type = when (file.extension) { "m4a" -> "audio/mp4"; "mp3" -> "audio/mpeg"; "webm" -> "video/webm"; "mkv" -> "video/x-matroska"; "mov" -> "video/quicktime"; else -> "video/mp4" }
         val r = app.contentResolver
         val uri = r.insert(home, ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, "${fileName(title)}.${file.extension}")
+            put(MediaStore.MediaColumns.DISPLAY_NAME, "${fileName(title)}.${Clips.extension(type)}")
             put(MediaStore.MediaColumns.TITLE, title)
             put(MediaStore.MediaColumns.MIME_TYPE, type)
             put(MediaStore.MediaColumns.RELATIVE_PATH, (if (audio) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_MOVIES) + "/VidDown")

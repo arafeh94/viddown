@@ -22,24 +22,25 @@ class DownloadService : Service() {
     override fun onBind(intent: Intent?) = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == CANCEL) Downloads.all.toList().filter { it.started }.forEach { Downloads.cancel(it) }
+        if (intent?.action == CANCEL) cancel()
         manager.createNotificationChannel(NotificationChannel(NOW, "Downloading", NotificationManager.IMPORTANCE_LOW))
         manager.createNotificationChannel(NotificationChannel(DONE, "Finished", NotificationManager.IMPORTANCE_DEFAULT))
         startForeground(1, progress(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         if (!lock.isHeld) lock.acquire(6 * 3600_000L)
-        Downloads.listeners += listener
+        Downloads.listeners += listener; Library.listeners += listener
         show()
         return START_NOT_STICKY
     }
 
     // Android allows six hours a day.
-    override fun onTimeout(startId: Int, fgsType: Int) { Downloads.all.toList().filter { it.started }.forEach { Downloads.cancel(it) }; stopSelf() }
+    override fun onTimeout(startId: Int, fgsType: Int) { cancel(); stopSelf() }
+    private fun cancel() { Downloads.all.toList().filter { it.started }.forEach { Downloads.cancel(it) }; Library.getting.keys.toList().forEach(Library::stop) }
 
-    override fun onDestroy() { Downloads.listeners -= listener; if (lock.isHeld) lock.release() }
+    override fun onDestroy() { Downloads.listeners -= listener; Library.listeners -= listener; if (lock.isHeld) lock.release() }
 
     private fun show() {
         for (s in Downloads.all) if (!s.finished) told -= s.id else if (told.add(s.id) && s.id != open) result(s)?.let { manager.notify(100 + s.id, it) }
-        if (!Downloads.busy) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return }
+        if (!Downloads.busy && !Library.busy) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return }
         // Every new version replaces the Cancel button, and a tap at that moment opens the panel instead: so only now and then.
         val now = System.currentTimeMillis()
         if (now - shown < 3000) return
@@ -52,12 +53,14 @@ class DownloadService : Service() {
     private fun progress(): Notification {
         val sessions = Downloads.all.filter { it.started && !it.finished }
         val rows = sessions.flatMap { it.rows }.filter { it.state != State.CANCELLED }
-        val done = if (rows.isEmpty()) 0 else (rows.sumOf { it.done.toDouble() } / rows.size * 100).toInt()
+        val got = Library.getting.values.filter { it.problem == null } // from the person's other devices
+        val parts = rows.map { it.done } + got.map { it.part }
+        val done = if (parts.isEmpty()) 0 else (parts.sum() / parts.size * 100).toInt()
         val b = Notification.Builder(this, NOW).setSmallIcon(R.drawable.ic_down).setColor(getColor(R.color.ac)).setOngoing(true).setOnlyAlertOnce(true)
-            .setContentTitle(rows.singleOrNull()?.video?.title ?: "Downloading ${rows.size} videos")
+            .setContentTitle((rows.map { it.video?.title } + got.map { it.clip.title }).singleOrNull() ?: "Downloading ${parts.size} videos")
             .setContentText("$done%").setProgress(100, done, done == 0)
             .addAction(Notification.Action.Builder(null, "Cancel", PendingIntent.getService(this, 0, Intent(this, DownloadService::class.java).setAction(CANCEL), PendingIntent.FLAG_IMMUTABLE)).build())
-        sessions.lastOrNull()?.let { b.setContentIntent(panel(it.id)) }
+        b.setContentIntent(sessions.lastOrNull()?.let { panel(it.id) } ?: PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE))
         return b.build()
     }
 

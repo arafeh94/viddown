@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -22,7 +21,6 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.RadioButton
-import android.widget.Toast
 import kotlin.concurrent.thread
 
 /** The panel over the current app: choose, progress, saved. Screens 31 to 33, 35, 39 and 40 of the design. */
@@ -86,8 +84,8 @@ class PanelActivity : Activity() {
     }
 
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); out.putInt(SESSION, session?.id ?: 0); out.putBoolean("quality", quality) }
-    override fun onStart() { super.onStart(); DownloadService.open = session?.id; Downloads.listeners += listener; render() }
-    override fun onStop() { super.onStop(); DownloadService.open = null; Downloads.listeners -= listener }
+    override fun onStart() { super.onStart(); DownloadService.open = session?.id; Downloads.listeners += listener; Library.listeners += listener; render() }
+    override fun onStop() { super.onStop(); DownloadService.open = null; Downloads.listeners -= listener; Library.listeners -= listener }
     override fun onDestroy() { if (isFinishing) session?.let { Downloads.close(it) }; super.onDestroy() }
     @Deprecated("Deprecated in Java") override fun onBackPressed() { if (quality) { quality = false; render() } else leave() }
 
@@ -169,6 +167,9 @@ class PanelActivity : Activity() {
             State.SAVED -> {
                 sheet.addView(head(v!!.title, what, v.thumb))
                 sheet.addView(line(icon(R.drawable.ic_check, R.color.ok), text(if (s.audio) "Saved to Music" else "Saved to your gallery", 14, bold = true).at(0, start = 8, weight = 1f)).at(top = 18))
+                val said = text("", 14, R.color.f2); val devices = line(icon(R.drawable.ic_cloud, R.color.f3, 18).at(18, 18, start = 1), said.at(0, start = 9, weight = 1f)).at(top = 6)
+                sheet.addView(devices)
+                live += { val t = r.clip?.let(Library::sharingText); devices.visibility = if (t == null) View.GONE else View.VISIBLE; if (t != null) said.text = t }
                 sheet.addView(buttons(button("Share", false) { share(s, listOf(r)) }, button("Open") { open(s, r) }).at(top = 18))
             }
             State.CANCELLED -> leave()
@@ -362,21 +363,8 @@ class PanelActivity : Activity() {
     }
 
     private fun type(s: Session) = if (s.audio) "audio/mp4" else "video/mp4"
-    private fun uriType(s: Session, u: Uri) = contentResolver.getType(u) ?: type(s)
-
-    private fun open(s: Session, r: Row) {
-        val u = r.saved ?: return
-        try { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(u, uriType(s, u)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
-        catch (_: android.content.ActivityNotFoundException) { Toast.makeText(this, "No app can open it", Toast.LENGTH_SHORT).show() }
-    }
-
-    private fun share(s: Session, rows: List<Row>) {
-        val all = ArrayList(rows.mapNotNull { it.saved }); val first = all.firstOrNull() ?: return
-        val i = if (all.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, first) else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, all)
-        i.type = uriType(s, first); i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        i.clipData = android.content.ClipData.newRawUri(null, first).apply { all.drop(1).forEach { addItem(android.content.ClipData.Item(it)) } }
-        startActivity(Intent.createChooser(i, null))
-    }
+    private fun open(s: Session, r: Row) { openFile(r.saved ?: return, type(s)) }
+    private fun share(s: Session, rows: List<Row>) = shareFiles(rows.mapNotNull { it.saved }, type(s))
 
     private fun signIn() = startActivityForResult(Intent(this, SignInActivity::class.java), 2)
 
