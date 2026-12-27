@@ -17,7 +17,7 @@ enum class Problem(val title: String, val text: String) {
         private val RULES = listOf(
             has("no space left") to FULL,
             has("failed to resolve", "network is unreachable", "connection refused", "timed out", "no route to host", "connection reset", "connection abort") to OFFLINE,
-            has("not a bot", "http error 429", "too many requests") to REFUSED,
+            has("not a bot", "http error 403", "http error 429", "too many requests") to REFUSED,
             has("drm") to PROTECTED,
             has("there is no video in this post", "no video formats found", "no video could be found") to NO_VIDEO,
             has("live event will begin", "premieres in", "is not currently live") to LIVE,

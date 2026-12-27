@@ -1,0 +1,5 @@
+<!-- Made from Designs/viddown/source/icons.py, idea 1 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M32.19,40.18 L54.00,27.58 L75.67,40.18 L75.67,44.11 L54.00,56.57 L32.19,44.11 Z M49.26,32.87 L49.26,46.14 L64.43,39.37 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M27.18,49.67 L27.18,57.52 L54.00,72.97 L80.82,57.52 L80.82,49.67 L54.00,65.11 Z" />
+</vector>

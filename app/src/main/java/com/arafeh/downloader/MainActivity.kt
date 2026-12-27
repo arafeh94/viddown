@@ -34,7 +34,7 @@ class MainActivity : Activity() {
         account = line(column(text("Instagram", 16), text("Signed in on this phone", 13, R.color.f3).at(top = 2)).at(0, weight = 1f), link("Sign out") { Instagram.signOut(this); showAccount() })
         val card = { v: View -> v.apply { background = shape(R.color.card, 16); setPadding(dp(16), dp(10), dp(4), dp(10)) } }
         val page = column(
-            text("Downloader", 28, bold = true),
+            text("VidDown", 28, bold = true),
             text("Videos from YouTube, TikTok and Instagram", 15, R.color.f2, lines = 2).at(top = 6),
             field.at(top = 24), wrong,
             buttons(button("Paste", false) { paste() }, button("Download") { go() }).at(top = 12),

@@ -215,7 +215,7 @@ object Downloads {
             put(MediaStore.MediaColumns.DISPLAY_NAME, "${fileName(title)}.${file.extension}")
             put(MediaStore.MediaColumns.TITLE, title)
             put(MediaStore.MediaColumns.MIME_TYPE, type)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, (if (audio) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_MOVIES) + "/Downloader")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, (if (audio) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_MOVIES) + "/VidDown")
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }) ?: throw IOException("The gallery took no file")
         try {

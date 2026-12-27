@@ -32,6 +32,8 @@ class PanelActivity : Activity() {
     private var session: Session? = null
     private var quality = false // the page of sizes for several videos
     private var updating = false
+    private var gone = false // the app was stopped meanwhile, and what this panel showed with it
+    private var staying = false // it opened something itself
     private var updated: String? = null
     private var shape: String? = null
     private val live = mutableListOf<() -> Unit>()
@@ -57,11 +59,16 @@ class PanelActivity : Activity() {
         sheet.post { sheet.translationY = sheet.height.toFloat(); sheet.animate().translationY(0f).setDuration(220) }
         drag()
         val old = state?.getInt(SESSION, 0) ?: 0
-        if (old != 0) { session = Downloads.session(old); quality = state!!.getBoolean("quality"); if (session == null) return finish() } else take(intent)
+        if (old != 0) { session = Downloads.session(old); quality = state!!.getBoolean("quality"); gone = session == null } else take(intent)
+        if (gone) root.post { if (gone) finish() } // unless a new link is on its way in
         render()
     }
 
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); session?.let { Downloads.close(it) }; quality = false; updated = null; shape = null; take(intent); render() }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); session?.let { Downloads.close(it) }; quality = false; updated = null; shape = null; gone = false; take(intent); DownloadService.open = session?.id; render() }
+    /** Home was pressed: there is no way back to a panel but its notification, so it doesn't wait behind. */
+    override fun onUserLeaveHint() { if (!staying) finish() }
+    override fun onResume() { super.onResume(); staying = false }
+    @Deprecated("Deprecated in Java") override fun startActivityForResult(i: Intent, code: Int, options: Bundle?) { staying = true; @Suppress("DEPRECATION") super.startActivityForResult(i, code, options) }
 
     private fun take(i: Intent) {
         val id = i.getIntExtra(SESSION, 0)
@@ -96,7 +103,7 @@ class PanelActivity : Activity() {
 
     /** Builds a screen only when it is another one; otherwise its [live] parts take over what changed. */
     private fun render() {
-        if (isFinishing) return
+        if (isFinishing || gone) return
         val s = session
         val one = s?.rows?.singleOrNull()
         val next = when {
@@ -340,7 +347,7 @@ class PanelActivity : Activity() {
     // What the buttons do
 
     private fun download(s: Session) {
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) { staying = true; requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1) }
         Downloads.download(s) // it also works without the notification
     }
 

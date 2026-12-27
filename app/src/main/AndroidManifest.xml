@@ -13,7 +13,7 @@
         android:dataExtractionRules="@xml/no_backup"
         android:enableOnBackInvokedCallback="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="Downloader"
+        android:label="VidDown"
         android:supportsRtl="true"
         android:theme="@style/Page">
 

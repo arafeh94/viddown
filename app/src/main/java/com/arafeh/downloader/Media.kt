@@ -53,7 +53,8 @@ object Media {
             ?: moving.filter { it.optString("acodec") != "none" }.minByOrNull { bytes(it, seconds) ?: Long.MAX_VALUE }?.let { Choice(null, it.getString("format_id"), emptyList(), null) }
         val said = j.text("description")?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()
         val given = j.text("title")
-        val title = if (said != null && (given == null || given.startsWith("Video by ") || given.startsWith("TikTok video #"))) said else given ?: link.site.label
+        val title = if (said != null && (given == null || given.startsWith("Video by ") || given.startsWith("TikTok video #"))) said
+            else if (given == null || given.startsWith("TikTok video #")) j.text("uploader")?.let { "${link.site.label} by $it" } ?: link.site.label else given
         return Video(link, if (number == null) title else "$number. $title", seconds, thumb(j), j, index, tiers, audio)
     }
 
