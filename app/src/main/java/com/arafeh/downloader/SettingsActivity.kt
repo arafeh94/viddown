@@ -68,6 +68,7 @@ class SettingsActivity : Activity() {
         val on = Library.signedIn; val insta = Instagram.signedIn(this); val name = Library.cloud.accountName; val email = Library.cloud.accountEmail
         val next = "$on $insta $name $email"
         wifi.visibility = if (Library.sharing) View.VISIBLE else View.GONE
+        sharing.visibility = if (on && !Library.closed) View.VISIBLE else View.GONE
         if (next == shown) return
         shown = next
         account.removeAllViews(); instagram.removeAllViews()
@@ -78,11 +79,11 @@ class SettingsActivity : Activity() {
             account.addView(link("Sign out") { Library.cloud.signOut() })
             space()
         } else { account.addView(names("My Apps", text("Not signed in", 13, R.color.f3))); account.addView(link("Sign in") { MainActivity.signIn(this) }) }
-        sharing.visibility = if (on) View.VISIBLE else View.GONE
         instagram.addView(names("Instagram", text(if (insta) "Signed in on this phone" else "Not signed in", 13, R.color.f3)))
         instagram.addView(if (insta) link("Sign out") { Instagram.signOut(this); show() } else link("Sign in") { @Suppress("DEPRECATION") startActivityForResult(Intent(this, SignInActivity::class.java), 2) })
     }
-    private fun space() = Library.cloud.files.space(failed = { used.text = "No connection" }) { s ->
+    private fun space() = Library.space { s ->
+        if (s == null) { used.text = "No connection"; return@space }
         fun gb(b: Long) = "%.1f".format(Locale.US, b / 1073741824.0).removeSuffix(".0")
         used.text = "${gb(s.used)} of ${gb(s.limit)} GB"; bar.value = if (s.limit > 0) (s.used.toFloat() / s.limit).coerceIn(0f, 1f) else 0f
     }

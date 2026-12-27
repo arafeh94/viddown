@@ -24,6 +24,7 @@ import com.arafeh.myapps.sdk.Cloud
 import com.arafeh.myapps.sdk.CloudChange
 import com.arafeh.myapps.sdk.CloudListener
 import com.arafeh.myapps.sdk.CloudSource
+import com.arafeh.myapps.sdk.CloudSpace
 import com.arafeh.myapps.sdk.CloudStatus
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -61,7 +62,7 @@ object Library : CloudListener {
         cloud.start()
         val names = clips.keys.map(::part)
         work.execute { app.cacheDir.listFiles()?.filter { it.name.startsWith("get-") && names.none { n -> it.name.startsWith(n) } }?.forEach { it.delete() } }
-        look(); back(); plan()
+        look(); back(); plan(); space {}
     }
 
     // What the screens show
@@ -74,6 +75,14 @@ object Library : CloudListener {
 
     var sharing get() = prefs.getBoolean("share", true); set(on) { prefs.edit().putBoolean("share", on).apply(); if (!on) clips.values.filter { it.upload != null }.forEach { uploads.drop(it.id) }; changed() }
     var wifiOnly get() = prefs.getBoolean("wifi", true); set(on) { prefs.edit().putBoolean("wifi", on).apply(); plan(again = true); changed() }
+
+    /** The store may be closed to this account, and may open later: asked at every start and sign-in. */
+    var closed get() = prefs.getBoolean("closed", false); private set(on) {
+        if (on == closed) return
+        prefs.edit().putBoolean("closed", on).apply(); if (on) clips.values.filter { it.upload != null }.forEach { uploads.drop(it.id) }; changed()
+    }
+    /** [then] gets null when it can't be known now. */
+    fun space(then: (CloudSpace?) -> Unit) { if (signedIn) cloud.files.space(failed = { note(it); if (it.code == "no-files") closed = true; then(null) }) { closed = false; then(it) } }
 
     /** What the panel says about sharing, or null when there is nothing to say. */
     fun sharingText(id: String): String? {
@@ -97,7 +106,7 @@ object Library : CloudListener {
         val thumb = if (audio) null else runCatching { small(v.thumb?.takeIf { it.startsWith("https://") }?.let(Thumb::load) ?: app.contentResolver.loadThumbnail(uri, Size(320, 320), null)) }.getOrNull()
         val from = Settings.Global.getString(app.contentResolver, Settings.Global.DEVICE_NAME) ?: android.os.Build.MODEL
         main.post {
-            val c = Clip("v:%016x".format(Random.nextLong()), v.title, v.link.site.label, v.seconds, audio, v.link.url, size, type, from, true, System.currentTimeMillis(), uri = uri.toString(), upload = if (signedIn && sharing) cloud.files.newId() else null)
+            val c = Clip("v:%016x".format(Random.nextLong()), v.title, v.link.site.label, v.seconds, audio, v.link.url, size, type, from, true, System.currentTimeMillis(), uri = uri.toString(), upload = if (signedIn && sharing && !closed) cloud.files.newId() else null)
             put(c, thumb = thumb, withThumb = true); changed(); then(c.id); plan()
         }
     }
@@ -176,7 +185,7 @@ object Library : CloudListener {
                 note(e); var on = true; main.post { if (on) failed("disk") }; return { on = false }
             }
             val t = cloud.files.upload(id, from, c.type, days = Clips.DAYS, network = network as Network?, progress = { sent, all -> progress(if (all > 0) sent.toFloat() / all else 0f) },
-                failed = { note(it); failed(it.code) }, done = { done(it.until, it.removed) })
+                failed = { note(it); failed(it.code); if (it.code == "no-files") closed = true }, done = { done(it.until, it.removed) })
             return { t.cancel() }
         }
         override fun delete(id: String) = remove(id)
@@ -233,7 +242,7 @@ object Library : CloudListener {
     /** A screen shows the list; the next one comes before the last one goes. */
     fun watch(on: Boolean) { watching += if (on) 1 else -1; cloud.live = watching > 0 }
 
-    fun signIn(result: Intent?) { cloud.signedIn(result); back(); changed() }
+    fun signIn(result: Intent?) { cloud.signedIn(result); back(); space {}; changed() }
 
     /** What waited when this same person signed out waits again; for anybody else it is forgotten. */
     private fun back() {

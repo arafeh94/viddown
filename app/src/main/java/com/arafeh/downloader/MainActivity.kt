@@ -39,6 +39,7 @@ class MainActivity : Activity() {
     private lateinit var list: ListView
     private lateinit var empty: LinearLayout
     private lateinit var signIn: View
+    private lateinit var said: TextView
     private var sheet: Sheet? = null
     private val rows = Rows()
     private val main = Handler(Looper.getMainLooper())
@@ -69,7 +70,8 @@ class MainActivity : Activity() {
             clipToPadding = false; isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(12))
         }
         signIn = button("Sign in with My Apps") { signIn(this) }.apply { addView(ImageView(context).apply { setImageResource(R.drawable.myapps) }, 0, LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(10) }); setPadding(dp(24), 0, dp(24), 0) }
-        empty = column(icon(R.drawable.ic_cloud, R.color.f3, 56), text("Your videos, on all your devices.", 15, R.color.f2, lines = 3).apply { gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER }.at(top = 12), signIn.at(WRAP_CONTENT, 52, top = 24))
+        said = text("", 15, R.color.f2, lines = 3)
+        empty = column(icon(R.drawable.ic_cloud, R.color.f3, 56), said.apply { gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER }.at(top = 12), signIn.at(WRAP_CONTENT, 52, top = 24))
             .apply { gravity = Gravity.CENTER; setPadding(dp(32), 0, dp(32), dp(64)) }
         val body = FrameLayout(this).apply { addView(list, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)); addView(empty, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) }
         val page = column(top.at(h = 56), paste.at(top = 8, start = 16).also { (it.layoutParams as LinearLayout.LayoutParams).marginEnd = dp(16) }, wrong, body.at(MATCH_PARENT, 0, top = 8, weight = 1f))
@@ -88,9 +90,12 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java") override fun onActivityResult(code: Int, result: Int, data: Intent?) { if (code == SIGN_IN && result == RESULT_OK) Library.signIn(data) }
 
     private fun show() {
-        rows.all = Library.all; rows.notifyDataSetChanged()
+        val was = rows.all; rows.all = Library.all
+        // Rebuilding the list would swallow a tap that is going on, so rows that stay where they are change in place.
+        if (was.size == rows.all.size && was.indices.all { was[it].id == rows.all[it].id }) for (i in 0 until list.childCount) (list.getChildAt(i) as? RowView)?.let { v -> rows.all.getOrNull(list.firstVisiblePosition + i)?.let(v::show) }
+        else rows.notifyDataSetChanged()
         val none = rows.all.isEmpty()
-        empty.visibility = if (none) View.VISIBLE else View.GONE; signIn.visibility = if (Library.signedIn) View.GONE else View.VISIBLE
+        empty.visibility = if (none) View.VISIBLE else View.GONE; said.text = if (Library.signedIn && Library.closed) "No videos yet." else "Your videos, on all your devices."; signIn.visibility = if (Library.signedIn) View.GONE else View.VISIBLE
     }
 
     private fun paste() {
