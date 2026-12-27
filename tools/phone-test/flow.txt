@@ -1,0 +1,65 @@
+# VidDown's main flow on a clean test phone (debug build), signed out: the page, Settings, a shared link, the choice, the download, the list.
+# phone.py and drive.py are test tools that are not in this repo. The steps read like instructions, so they can be done by hand too.
+#
+#   gradlew assembleDebug -Pemulator         the x86_64 build, for the emulator
+#   python phone.py get                      your own light phone, it prints its id
+#   python drive.py ID "install app-x86_64-debug.apk"
+#   python drive.py ID --quiet --file flow.txt
+#   python phone.py stop ID
+#
+# - It starts from "clear", so it can run again.
+# - The second part needs the internet and YouTube. Without them, stop at the mark.
+# - Not covered: notifications (the light phone has no status bar), Instagram's sign-in, other sites. The shared list: flow-shared.txt.
+
+clear com.arafeh.downloader
+shell pm grant com.arafeh.downloader android.permission.POST_NOTIFICATIONS
+open com.arafeh.downloader
+see 'Your videos, on all your devices.'
+see 'Sign in with My Apps'
+
+# Text without a link
+type 'Paste a link' hello
+tap Download
+see 'No video link here'
+
+# Settings, signed out: nothing about sharing
+tap Settings
+see 'My Apps'
+see 'Not signed in #2'
+gone 'Share to my devices'
+see ~Version @60
+tap Licences
+see ~yt-dlp
+hide
+back
+see 'Site support'
+back
+see VidDown
+
+# ---- From here on it needs the internet: one public video of 19 seconds ----
+
+# Another app shares a link: the choice, with sizes
+shell am start -n com.arafeh.downloader/.PanelActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT https://youtu.be/jNQXAC9IVRw
+see 'Me at the zoo' @60
+see ~Best
+see ~MB
+see Audio
+tap Download
+see 'Saved to your gallery' @60
+see Share
+
+# Open: the phone's own player comes to the front (this step fails while VidDown is still there)
+tap Open
+gone 'Saved to your gallery'
+shell dumpsys activity activities | grep topResumedActivity | grep -v com.arafeh.downloader
+
+# The row in the list, and its sheet
+open com.arafeh.downloader
+see 'On this phone'
+see 'Open Me at the zoo'
+tap 'More for Me at the zoo'
+see Share
+gone 'Stop sharing'
+tap 'Delete here'
+gone 'Me at the zoo'
+see 'Your videos, on all your devices.'

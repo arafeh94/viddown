@@ -1,0 +1,58 @@
+# VidDown's shared list on a clean test phone (debug build). One phone plays both devices of a person: cleared, it is the next device.
+# How to run it: see flow.txt. It needs the internet, and a test server of My Apps on this PC (its cloud/ folder, with mysqld on the PATH):
+#
+#   PORTS=8398,8397 node test/files-server.js          stop it with http://127.0.0.1:8397/quit
+#                                                      It can run again on the same one; after a run that failed, start a fresh one.
+#
+# - files/stand names the person and the machine; only test builds read it, in place of signing in with My Apps.
+# - It turns the phone's Wi-Fi off and on again. If a run stops in between: python drive.py ID "shell svc wifi enable"
+# - Not covered: the PC's side, breaks in the connection, the end of the 7 days, the real My Apps.
+
+# The first device saves a sound; it waits for Wi-Fi, and goes when that is back
+shell svc wifi disable
+clear com.arafeh.downloader
+shell pm grant com.arafeh.downloader android.permission.POST_NOTIFICATIONS
+shell run-as com.arafeh.downloader sh -c 'mkdir -p files; echo ann phone > files/stand'
+open com.arafeh.downloader
+see 'Your videos, on all your devices.'
+gone 'Sign in with My Apps'
+type 'Paste a link' https://youtu.be/jNQXAC9IVRw
+tap Download
+see ~Best @60
+tap Audio
+tap Download
+see 'Saved to Music' @60
+see 'Waiting for Wi-Fi'
+shell svc wifi enable
+see 'On your devices for 7 days' @60
+back
+tap Settings
+see 'Ann Test'
+see 'Share to my devices'
+see 'text=Wi-Fi only'
+see ~GB
+
+# The second device has the row, and downloads it
+clear com.arafeh.downloader
+shell pm grant com.arafeh.downloader android.permission.POST_NOTIFICATIONS
+shell run-as com.arafeh.downloader sh -c 'mkdir -p files; echo ann tablet > files/stand'
+open com.arafeh.downloader
+see 'From the phone, 7 days left' @20
+tap 'Download Me at the zoo'
+see 'On this phone' @20
+
+# Stop sharing: the saved file stays
+tap 'More for Me at the zoo'
+tap 'Stop sharing'
+see 'On this phone'
+tap 'More for Me at the zoo'
+see Share
+gone 'Stop sharing'
+tap 'Delete here'
+see 'Your videos, on all your devices.'
+
+# Signed out
+tap Settings
+tap 'Sign out'
+see 'My Apps'
+gone 'Share to my devices'
