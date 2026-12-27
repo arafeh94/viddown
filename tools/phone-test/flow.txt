@@ -56,6 +56,8 @@ shell dumpsys activity activities | grep topResumedActivity | grep -v com.arafeh
 # The row in the list, and its sheet
 open com.arafeh.downloader
 see 'On this phone'
+see 'See the videos from your PC'
+see 'Sign in'
 see 'Open Me at the zoo'
 tap 'More for Me at the zoo'
 see Share

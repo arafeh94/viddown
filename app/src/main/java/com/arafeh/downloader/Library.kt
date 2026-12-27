@@ -26,6 +26,7 @@ import com.arafeh.myapps.sdk.CloudListener
 import com.arafeh.myapps.sdk.CloudSource
 import com.arafeh.myapps.sdk.CloudSpace
 import com.arafeh.myapps.sdk.CloudStatus
+import com.arafeh.myapps.sdk.CloudTransfer
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -82,13 +83,22 @@ object Library : CloudListener {
         prefs.edit().putBoolean("closed", on).apply(); if (on) clips.values.filter { it.upload != null }.forEach { uploads.drop(it.id) }; changed()
     }
     /** [then] gets null when it can't be known now. */
-    fun space(then: (CloudSpace?) -> Unit) { if (signedIn) cloud.files.space(failed = { note(it); if (it.code == "no-files") closed = true; then(null) }) { closed = false; then(it) } }
+    fun space(then: (CloudSpace?) -> Unit) { if (signedIn) cloud.files.space(failed = { note(it); if (it.code == "no-files") closed = true; then(null) }) { closed = false; limit = it.biggest; then(it) } else main.post { then(null) } }
+
+    /** The most one video may have, in bytes, as the server last said it. 0: not known yet. */
+    private var limit get() = prefs.getLong("limit", 0); set(to) {
+        if (to == limit) return
+        prefs.edit().putLong("limit", to).apply(); clips.values.filter { it.upload != null && over(it.size, to) }.forEach { uploads.drop(it.id) }; changed()
+    }
+    private val shares get() = signedIn && sharing && !closed
+    fun tooBig(c: Clip) = shares && c.tooBig(limit)
 
     /** What the panel says about sharing, or null when there is nothing to say. */
     fun sharingText(id: String): String? {
         val c = clips[id] ?: return null
         return when {
             c.shared(System.currentTimeMillis()) -> "On your devices for ${Clips.DAYS} days"
+            tooBig(c) -> "Too big to share"
             c.upload == null -> null
             uploads.now?.id == id -> "Sending to your devices, ${(uploads.part * 100).toInt()}%"
             wifiOnly && metered() -> "Waiting for Wi-Fi"
@@ -106,8 +116,9 @@ object Library : CloudListener {
         val thumb = if (audio) null else runCatching { small(v.thumb?.takeIf { it.startsWith("https://") }?.let(Thumb::load) ?: app.contentResolver.loadThumbnail(uri, Size(320, 320), null)) }.getOrNull()
         val from = Settings.Global.getString(app.contentResolver, Settings.Global.DEVICE_NAME) ?: android.os.Build.MODEL
         main.post {
-            val c = Clip("v:%016x".format(Random.nextLong()), v.title, v.link.site.label, v.seconds, audio, v.link.url, size, type, from, true, System.currentTimeMillis(), uri = uri.toString(), upload = if (signedIn && sharing && !closed) cloud.files.newId() else null)
+            val c = Clip("v:%016x".format(Random.nextLong()), v.title, v.link.site.label, v.seconds, audio, v.link.url, size, type, from, true, System.currentTimeMillis(), uri = uri.toString(), upload = if (shares && !over(size, limit)) cloud.files.newId() else null)
             put(c, thumb = thumb, withThumb = true); changed(); then(c.id); plan()
+            if (tooBig(c)) space { if (it != null && shares && !over(size, limit)) clips[c.id]?.takeIf { n -> n.here && n.file == null && n.upload == null }?.let { n -> put(n.copy(upload = cloud.files.newId())); changed(); plan() } } // the limit may be another one by now
         }
     }
 
@@ -184,9 +195,14 @@ object Library : CloudListener {
             val from = try { CloudSource.of(app, Uri.parse(c.uri)) } catch (e: Exception) { // it was deleted a moment ago
                 note(e); var on = true; main.post { if (on) failed("disk") }; return { on = false }
             }
-            val t = cloud.files.upload(id, from, c.type, days = Clips.DAYS, network = network as Network?, progress = { sent, all -> progress(if (all > 0) sent.toFloat() / all else 0f) },
-                failed = { note(it); failed(it.code); if (it.code == "no-files") closed = true }, done = { done(it.until, it.removed) })
-            return { t.cancel() }
+            var on = true; var t: CloudTransfer? = null
+            space { // the limit can change, so it is asked before every video
+                if (!on) return@space
+                if (over(c.size, limit)) return@space failed("file-too-big")
+                t = cloud.files.upload(id, from, c.type, days = Clips.DAYS, network = network as Network?, progress = { sent, all -> progress(if (all > 0) sent.toFloat() / all else 0f) },
+                failed = { note(it); failed(it.code); if (it.code == "no-files") closed = true; if (it.code == "file-too-big") limit = minOf(if (limit > 0) limit else Long.MAX_VALUE, c.size - 1) }, done = { done(it.until, it.removed) })
+            }
+            return { on = false; t?.cancel() }
         }
         override fun delete(id: String) = remove(id)
     }, object : Uploads.Rows {

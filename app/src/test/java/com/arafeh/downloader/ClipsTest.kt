@@ -26,6 +26,13 @@ class ClipsTest {
         assertEquals("YouTube, 1:04, audio", clip().copy(audio = true).sub); assertEquals("From the phone, 1 day left", clip(file = f(1), until = DAY).place(0))
     }
 
+    @Test fun `too big to share`() {
+        val c = clip(uri = "u").copy(size = 50); val big = c.copy(size = 51)
+        assertFalse(c.tooBig(50)); assertTrue(big.tooBig(50)); assertFalse(big.tooBig(0)) // not known yet
+        assertFalse(big.copy(upload = f(1)).tooBig(50)); assertFalse(big.copy(file = f(1), until = 9).tooBig(50)); assertFalse(big.copy(uri = null, file = f(1)).tooBig(50)) // shared when the limit was another one
+        assertEquals("On this phone, too big to share", big.place(0, true)); assertEquals("On this phone", big.place(0))
+    }
+
     @Test fun `an item goes there and back`() {
         val c = clip(file = f(1), until = 9, uri = "content://mine", upload = f(2)); val text = Clips.write(c, "/9j/")
         val (d, thumb) = Clips.read(c.id, text, c.at)!!
@@ -103,6 +110,10 @@ class UploadsTest {
 
     @Test fun `what can't be sent doesn't hold up the others`() {
         add(1); add(2); run(); fail!!("file-too-big"); assertEquals(f(2), started.last()); fail!!("signed-out"); assertEquals(listOf(false), ends); assertEquals(f(2), rows.values.last().upload)
+    }
+
+    @Test fun `too big is not tried again`() {
+        add(1); run(); fail!!("file-too-big"); assertNull(rows.values.first().upload); assertEquals(listOf(false), ends); run(); assertEquals(listOf(f(1)), started); assertTrue(rows.values.first().copy(size = 51).tooBig(50))
     }
 
     @Test fun `stop sharing while it is being sent`() {

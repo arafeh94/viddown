@@ -40,6 +40,7 @@ open com.arafeh.downloader
 see 'From the phone, 7 days left' @20
 tap 'Download Me at the zoo'
 see 'On this phone' @20
+gone 'See the videos from your PC'
 
 # Stop sharing: the saved file stays
 tap 'More for Me at the zoo'

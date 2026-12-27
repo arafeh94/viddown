@@ -40,6 +40,7 @@ class MainActivity : Activity() {
     private lateinit var empty: LinearLayout
     private lateinit var signIn: View
     private lateinit var said: TextView
+    private lateinit var out: View
     private var sheet: Sheet? = null
     private val rows = Rows()
     private val main = Handler(Looper.getMainLooper())
@@ -74,7 +75,8 @@ class MainActivity : Activity() {
         empty = column(icon(R.drawable.ic_cloud, R.color.f3, 56), said.apply { gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER }.at(top = 12), signIn.at(WRAP_CONTENT, 52, top = 24))
             .apply { gravity = Gravity.CENTER; setPadding(dp(32), 0, dp(32), dp(64)) }
         val body = FrameLayout(this).apply { addView(list, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)); addView(empty, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) }
-        val page = column(top.at(h = 56), paste.at(top = 8, start = 16).also { (it.layoutParams as LinearLayout.LayoutParams).marginEnd = dp(16) }, wrong, body.at(MATCH_PARENT, 0, top = 8, weight = 1f))
+        out = line(text("See the videos from your PC", 15, lines = 4).at(0, weight = 1f).apply { setPadding(0, dp(8), 0, dp(8)) }, link("Sign in") { signIn(this) }).apply { background = shape(R.color.card, 16); minimumHeight = dp(56); setPadding(dp(16), 0, dp(4), 0); visibility = View.GONE }
+        val page = column(top.at(h = 56), paste.at(top = 8, start = 16).also { (it.layoutParams as LinearLayout.LayoutParams).marginEnd = dp(16) }, wrong, out.at(top = 16, start = 16).also { (it.layoutParams as LinearLayout.LayoutParams).marginEnd = dp(16) }, body.at(MATCH_PARENT, 0, top = 8, weight = 1f))
         page.isFocusableInTouchMode = true // so the keyboard waits for a tap
         setContentView(page)
         clearOfBars(page) { l, t, r, b -> page.setPadding(l, t + dp(8), r, 0); list.setPadding(dp(16), dp(8), dp(16), b + dp(16)) }
@@ -96,6 +98,7 @@ class MainActivity : Activity() {
         else rows.notifyDataSetChanged()
         val none = rows.all.isEmpty()
         empty.visibility = if (none) View.VISIBLE else View.GONE; said.text = if (Library.signedIn && Library.closed) "No videos yet." else "Your videos, on all your devices."; signIn.visibility = if (Library.signedIn) View.GONE else View.VISIBLE
+        out.visibility = if (none || Library.signedIn) View.GONE else View.VISIBLE
     }
 
     private fun paste() {
@@ -143,7 +146,7 @@ class MainActivity : Activity() {
     private inner class RowView : LinearLayout(this) {
         private var clip: Clip? = null
         private val picture = Picture(context)
-        private val title = text("", 15, bold = true); private val sub = text("", 13, R.color.f3); private val place = text("", 13, R.color.f2).apply { setPadding(0, 0, 0, dp(4)) }
+        private val title = text("", 15, bold = true); private val sub = text("", 13, R.color.f3); private val place = text("", 13, R.color.f2, lines = 4).apply { setPadding(0, 0, 0, dp(4)) }
         private val action = text("", 14, R.color.ac, true).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.END; minWidth = dp(48); setPadding(dp(2), 0, dp(12), dp(4)); press(16) { act() } }
         private val more = FrameLayout(context).apply { addView(icon(R.drawable.ic_more, R.color.f2), FrameLayout.LayoutParams(dp(20), dp(20), Gravity.TOP or Gravity.END).apply { topMargin = dp(13); marginEnd = dp(10) }); press(16) { clip?.let(::more) } }
         init {
@@ -151,7 +154,7 @@ class MainActivity : Activity() {
             addView(picture.at(92, 64, start = 12))
             addView(column(
                 line(column(title, sub.at(top = 2)).at(0, start = 12, weight = 1f).apply { setPadding(0, dp(12), 0, 0) }, more.at(48, 48)).apply { gravity = Gravity.TOP },
-                line(place.at(0, start = 12, weight = 1f), action.at(WRAP_CONTENT, 38)).apply { setPadding(0, 0, 0, dp(2)) }).at(0, weight = 1f))
+                line(place.at(0, start = 12, weight = 1f), action.apply { minHeight = dp(38) }.at(WRAP_CONTENT)).apply { setPadding(0, 0, 0, dp(2)) }).at(0, weight = 1f))
             press(16) { act() }; setOnLongClickListener { clip?.let(::more); true }
         }
 
@@ -164,7 +167,7 @@ class MainActivity : Activity() {
             if (clip?.id != c.id || clip?.audio != c.audio) picture.show(c)
             clip = c
             val g = Library.getting[c.id]; val now = System.currentTimeMillis()
-            val said = if (g == null) c.place(now) else g.problem ?: "Downloading, ${(g.part * 100).toInt()}%"
+            val said = if (g == null) c.place(now, Library.tooBig(c)) else g.problem ?: "Downloading, ${(g.part * 100).toInt()}%"
             val does = if (c.here) "Open" else if (g == null) "Download" else if (g.problem == null) "Cancel" else "Retry"
             title.set(c.title); sub.set(c.sub); place.set(said); place.setTextColor(getColor(if (g?.problem != null) R.color.bad else R.color.f2))
             if (action.text != does) { action.text = does; action.setTextColor(getColor(if (does == "Cancel") R.color.f2 else R.color.ac)) }

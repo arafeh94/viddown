@@ -15,9 +15,13 @@ data class Clip(
     fun visible(now: Long) = here || shared(now)
     fun over(now: Long) = file != null && until + 86_400_000L < now
     val sub get() = listOfNotNull(site, seconds?.let(::clock), "audio".takeIf { audio }).joinToString(", ")
-    fun place(now: Long) = if (here) "On this phone" else "From the ${if (phone) "phone" else "PC"}, ${left(until - now)}"
+    /** Stays on this phone: the server takes nothing over [limit]. */
+    fun tooBig(limit: Long) = here && file == null && upload == null && over(size, limit)
+    fun place(now: Long, tooBig: Boolean = false) = if (here) "On this phone" + (if (tooBig) ", too big to share" else "") else "From the ${if (phone) "phone" else "PC"}, ${left(until - now)}"
 }
 
+/** [limit] 0 is not known yet. */
+fun over(size: Long, limit: Long) = limit > 0 && size > limit
 fun left(ms: Long): String { val day = 86_400_000L; val n = (ms + day / 2) / day; return if (ms < day) "less than a day left" else if (n == 1L) "1 day left" else "$n days left" }
 
 /** What the devices of a person tell each other about a video, and what a row becomes when they do. The Windows app has the same rules. */

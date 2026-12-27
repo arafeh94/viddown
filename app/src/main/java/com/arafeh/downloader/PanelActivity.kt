@@ -167,7 +167,7 @@ class PanelActivity : Activity() {
             State.SAVED -> {
                 sheet.addView(head(v!!.title, what, v.thumb))
                 sheet.addView(line(icon(R.drawable.ic_check, R.color.ok), text(if (s.audio) "Saved to Music" else "Saved to your gallery", 14, bold = true).at(0, start = 8, weight = 1f)).at(top = 18))
-                val said = text("", 14, R.color.f2); val devices = line(icon(R.drawable.ic_cloud, R.color.f3, 18).at(18, 18, start = 1), said.at(0, start = 9, weight = 1f)).at(top = 6)
+                val said = text("", 14, R.color.f2, lines = 3); val devices = line(icon(R.drawable.ic_cloud, R.color.f3, 18).at(18, 18, start = 1), said.at(0, start = 9, weight = 1f)).at(top = 6)
                 sheet.addView(devices)
                 live += { val t = r.clip?.let(Library::sharingText); devices.visibility = if (t == null) View.GONE else View.VISIBLE; if (t != null) said.text = t }
                 sheet.addView(buttons(button("Share", false) { share(s, listOf(r)) }, button("Open") { open(s, r) }).at(top = 18))
