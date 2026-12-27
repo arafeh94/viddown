@@ -7,14 +7,18 @@ import java.util.Locale
 class Choice(val side: Int?, val formats: String, val parts: List<JSONObject>, var bytes: Long?)
 
 /** What yt-dlp says about one video. [info] is null for a video in a playlist, which is only looked at when it is downloaded. */
-class Video(val link: Link, val title: String, val seconds: Int?, val thumb: String?, val info: JSONObject?, val index: Int?, val byTier: List<Choice>, val audio: Choice?) {
+class Video(val link: Link, val title: String, val seconds: Int?, val thumb: String?, val info: JSONObject?, val index: Int?, val byTier: List<Choice>, val audio: Choice?, val larger: Choice? = null) {
     /** Without the sizes that are the same because the video has no better one. */
-    val choices: List<Pair<Int, Choice>> = byTier.withIndex().distinctBy { it.value.formats }.map { it.index to it.value }
+    val choices: List<Pair<Int, Choice>> = listOfNotNull(larger?.let { Media.LARGER to it }) + byTier.withIndex().distinctBy { it.value.formats }.map { it.index to it.value }
     val sub get() = listOfNotNull(link.site.label, seconds?.let(::clock)).joinToString(", ")
 }
 
 object Media {
-    val TIERS = listOf("Best" to Int.MAX_VALUE, "Medium" to 720, "Small" to 480)
+    /** More than 1080p can be a gigabyte or more, so it has its own row and is never chosen for the person. */
+    const val LARGER = -1
+    val TIERS = listOf("Best" to 1080, "Medium" to 720, "Small" to 480)
+
+    fun name(tier: Int, side: Int?) = (if (tier != LARGER) TIERS[tier].first else if ((side ?: 0) >= 2160) "4K" else "Large") + (side?.let { ", ${it}p" } ?: "")
 
     class Found(val videos: List<Video>, val playlist: Boolean)
 
@@ -49,13 +53,14 @@ object Media {
             return choice(side, parts, seconds)
         }
         val tiers = TIERS.map { (_, most) -> choice(sides.lastOrNull { it <= most } ?: sides.firstOrNull()) }
+        val larger = sides.lastOrNull()?.takeIf { it > 1080 }?.let { choice(it) }?.takeIf { it.formats != tiers[0].formats }
         val audio = sound?.let { choice(null, listOf(it), seconds) }
             ?: moving.filter { it.optString("acodec") != "none" }.minByOrNull { bytes(it, seconds) ?: Long.MAX_VALUE }?.let { Choice(null, it.getString("format_id"), emptyList(), null) }
         val said = j.text("description")?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()
         val given = j.text("title")
         val title = if (said != null && (given == null || given.startsWith("Video by ") || given.startsWith("TikTok video #"))) said
             else if (given == null || given.startsWith("TikTok video #")) j.text("uploader")?.let { "${link.site.label} by $it" } ?: link.site.label else given
-        return Video(link, if (number == null) title else "$number. $title", seconds, thumb(j), j, index, tiers, audio)
+        return Video(link, if (number == null) title else "$number. $title", seconds, thumb(j), j, index, tiers, audio, larger)
     }
 
     private fun choice(side: Int?, parts: List<JSONObject>, seconds: Int?): Choice {

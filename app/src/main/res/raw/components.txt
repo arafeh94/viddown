@@ -1,0 +1,36 @@
+VidDown is free software under the GNU General Public License, version 3. It comes with no warranty. Whoever gets the app may also have its source code: ask the person who gave it to you.
+
+VidDown starts these programs, which are packed with it.
+
+yt-dlp: Unlicense
+yt-dlp-ejs: Unlicense, with meriyah (ISC) and astring (MIT)
+Python: Python Software Foundation License 2.0
+QuickJS: MIT
+FFmpeg: GPL 3, with x264 and x265 (GPL 2 or later)
+YTDLnis packages, which hold them for Android: GPL 3
+
+Python modules
+mutagen: GPL 2 or later
+pycryptodomex: BSD and public domain
+curl_cffi, urllib3, Brotli, charset-normalizer, pip: MIT
+cffi: MIT-0
+requests: Apache 2.0
+websockets, idna, pycparser: BSD
+certifi: MPL 2.0
+
+Libraries
+OpenSSL: Apache 2.0
+libaom, dav1d: BSD 2-clause
+libvpx, Opus, Vorbis, Ogg: BSD 3-clause
+LAME, FriBidi, GLib, libiconv: LGPL
+libass: ISC
+FreeType: FreeType License
+HarfBuzz, Fontconfig, libxml2, Expat, libffi, ncurses: MIT
+Readline, GDBM: GPL 3 or later
+zlib, bzip2, zstd, libpng, SQLite, XZ: their own free licences
+Kotlin: Apache 2.0
+
+Source code
+github.com/yt-dlp/yt-dlp
+github.com/deniscerri/ytdlnis-packages
+github.com/termux/termux-packages

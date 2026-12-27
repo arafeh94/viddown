@@ -33,6 +33,7 @@ class PanelActivity : Activity() {
     private var quality = false // the page of sizes for several videos
     private var updating = false
     private var gone = false // the app was stopped meanwhile, and what this panel showed with it
+    private var leaving = false
     private var staying = false // it opened something itself
     private var updated: String? = null
     private var shape: String? = null
@@ -64,7 +65,15 @@ class PanelActivity : Activity() {
         render()
     }
 
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); session?.let { Downloads.close(it) }; quality = false; updated = null; shape = null; gone = false; take(intent); DownloadService.open = session?.id; render() }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (isFinishing) return startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) // just closed: a new panel takes it
+        setIntent(intent)
+        leaving = false; root.animate().cancel(); root.alpha = 1f; sheet.animate().cancel(); sheet.translationY = 0f // it may have been closing
+        session?.let { Downloads.close(it) }; quality = false; updated = null; shape = null; gone = false
+        take(intent); DownloadService.open = session?.id; render()
+    }
+
     /** Home was pressed: there is no way back to a panel but its notification, so it doesn't wait behind. */
     override fun onUserLeaveHint() { if (!staying) finish() }
     override fun onResume() { super.onResume(); staying = false }
@@ -83,8 +92,9 @@ class PanelActivity : Activity() {
     @Deprecated("Deprecated in Java") override fun onBackPressed() { if (quality) { quality = false; render() } else leave() }
 
     private fun leave() {
+        leaving = true
         root.animate().alpha(0f).setDuration(140)
-        sheet.animate().translationY(sheet.height.toFloat()).setDuration(140).withEndAction { finish(); @Suppress("DEPRECATION") overridePendingTransition(0, 0) }
+        sheet.animate().translationY(sheet.height.toFloat()).setDuration(140).withEndAction { if (leaving) finish(); @Suppress("DEPRECATION") overridePendingTransition(0, 0) }
     }
 
     /** Pull the panel down by its top to close it. */
@@ -143,8 +153,8 @@ class PanelActivity : Activity() {
             State.READY -> {
                 sheet.addView(head(v!!.title, v.sub, v.thumb))
                 sheet.addView(kinds(s).at(h = 48, top = 20))
-                sheet.addView(if (s.audio) options(listOf(Triple("Best, M4A", v.audio?.bytes, 0)), 0) {} else if (v.choices.isEmpty()) options(Media.TIERS.mapIndexed { i, t -> Triple(t.first, null, i) }, s.tier) { s.tier = it }
-                    else options(v.choices.map { (i, c) -> Triple(Media.TIERS[i].first + (c.side?.let { ", ${it}p" } ?: ""), c.bytes, i) }, s.tier) { s.tier = it })
+                sheet.addView(if (s.audio) options(listOf(Triple("Best, M4A", v.audio?.bytes, 0)), 0) {} else if (v.choices.isEmpty()) options(Media.TIERS.mapIndexed { i, t -> Triple(Media.name(i, t.second), null, i) }, s.tier) { s.tier = it }
+                    else options(v.choices.map { (i, c) -> Triple(Media.name(i, c.side), c.bytes, i) }, s.tier) { s.tier = it })
                 sheet.addView(button("Download", icon = R.drawable.ic_down) { download(s) }.at(h = 52, top = 18))
             }
             State.WAITING, State.RUNNING -> {
@@ -235,7 +245,7 @@ class PanelActivity : Activity() {
 
     private fun qualities(s: Session) {
         sheet.addView(line(FrameLayout(this).apply { addView(icon(R.drawable.ic_back, R.color.fg, 22), FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER)); press(24) { quality = false; render() }; say("Back", android.widget.Button::class.java) }.at(48, 48), text("Quality", 20, bold = true)).at(top = 8).also { (it.layoutParams as LinearLayout.LayoutParams).marginStart = dp(-13) })
-        sheet.addView(options(Media.TIERS.mapIndexed { i, (n, p) -> Triple(if (i == 0) n else "$n, ${p}p", null, i) }, s.tier) { s.tier = it; quality = false; render() }.at(top = 4))
+        sheet.addView(options(Media.TIERS.mapIndexed { i, (n, p) -> Triple("$n, ${p}p", null, i) }, s.tier) { s.tier = it; quality = false; render() }.at(top = 4))
     }
 
     private fun several(s: Session) {

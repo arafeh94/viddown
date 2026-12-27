@@ -39,7 +39,8 @@ class MainActivity : Activity() {
             field.at(top = 24), wrong,
             buttons(button("Paste", false) { paste() }, button("Download") { go() }).at(top = 12),
             card(line(column(text("Site support", 16), version.at(top = 2)).at(0, weight = 1f), update)).at(top = 32),
-            card(account).at(top = 12))
+            card(account).at(top = 12),
+            link("Licences", R.color.f2) { startActivity(Intent(this, LicencesActivity::class.java)) }.at(WRAP_CONTENT, top = 12).also { (it.layoutParams as LinearLayout.LayoutParams).marginStart = dp(4) })
         val root = ScrollView(this).apply { addView(page); isFillViewport = true; clipToPadding = false }
         setContentView(root)
         clearOfBars(root) { l, t, r, b -> root.setPadding(l + dp(20), t + dp(32), r + dp(20), b + dp(24)) }

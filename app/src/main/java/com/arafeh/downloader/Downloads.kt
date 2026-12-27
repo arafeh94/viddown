@@ -38,7 +38,7 @@ class Session(val id: Int, var rows: List<Row>) {
     var started = false
     val chosen get() = rows.filter { it.ticked && it.state != State.REFUSED && it.state != State.LOOKING }
     val finished get() = started && rows.all { it.over }
-    fun choice(r: Row) = r.video?.let { v -> if (audio) v.audio else v.byTier.getOrNull(tier) }
+    fun choice(r: Row) = r.video?.let { v -> if (audio) v.audio else if (tier == Media.LARGER) v.larger ?: v.byTier.firstOrNull() else v.byTier.getOrNull(tier) }
 }
 
 /** Looks links up and downloads them, two at a time each. The panel, the service and the notifications show what is here. */
@@ -115,7 +115,7 @@ object Downloads {
                     val why = if (found != null) Problem.NO_VIDEO else problem(out.error, r.link)
                     return@execute post(job) { r.state = State.REFUSED; r.problem = why }
                 }
-                found.videos.forEach { v -> (v.byTier + listOfNotNull(v.audio)).distinctBy { it.formats }.filter { it.bytes == null }.forEach { it.bytes = measure(it.parts, v.seconds) } }
+                found.videos.forEach { v -> (v.byTier + listOfNotNull(v.larger, v.audio)).distinctBy { it.formats }.filter { it.bytes == null }.forEach { it.bytes = measure(it.parts, v.seconds) } }
                 post(job) {
                     val rows = found.videos.map { v -> Row(v.link).apply { video = v; state = State.READY; ticked = !found.playlist } }
                     s.playlist = s.playlist || found.playlist
@@ -158,8 +158,7 @@ object Downloads {
                     if (out.exit != 0 && !job.cancelled) note("saved info", out.error)
                 }
                 if ((out == null || out.exit != 0) && !job.cancelled && !(out != null && Problem.certain(out.error))) {
-                    val most = Media.TIERS[tier].second
-                    val formats = if (audio) listOf("-f", "ba[acodec^=mp4a]/ba/b") else listOf("-f", "bv*+ba/b", "-S", (if (tier == 0) "res" else "res:$most") + ",vcodec:h264,acodec:aac")
+                    val formats = if (audio) listOf("-f", "ba[acodec^=mp4a]/ba/b") else listOf("-f", "bv*+ba/b", "-S", (if (tier == Media.LARGER) "res" else "res:${Media.TIERS[tier].second}") + ",vcodec:h264,acodec:aac")
                     out = ask(r.link, dir, want + formats + if (v.index != null) listOf("--playlist-items", "${v.index}") else emptyList(), r.link.url, job, onLine)
                 }
                 if (job.cancelled) return@execute

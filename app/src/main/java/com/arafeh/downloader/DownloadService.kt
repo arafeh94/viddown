@@ -16,6 +16,7 @@ class DownloadService : Service() {
     private val lock by lazy { getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Downloader:download") }
     private val told = HashSet<Int>()
     private var shown = 0L
+    private var said = ""
     private val listener = { show() }
 
     override fun onBind(intent: Intent?) = null
@@ -39,10 +40,13 @@ class DownloadService : Service() {
     private fun show() {
         for (s in Downloads.all) if (!s.finished) told -= s.id else if (told.add(s.id) && s.id != open) result(s)?.let { manager.notify(100 + s.id, it) }
         if (!Downloads.busy) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return }
+        // Every new version replaces the Cancel button, and a tap at that moment opens the panel instead: so only now and then.
         val now = System.currentTimeMillis()
-        if (now - shown < 700) return
-        shown = now
-        manager.notify(1, progress())
+        if (now - shown < 3000) return
+        val next = progress(); val text = "${next.extras.getCharSequence(Notification.EXTRA_TITLE)} ${next.extras.getCharSequence(Notification.EXTRA_TEXT)}"
+        if (text == said) return
+        shown = now; said = text
+        manager.notify(1, next)
     }
 
     private fun progress(): Notification {

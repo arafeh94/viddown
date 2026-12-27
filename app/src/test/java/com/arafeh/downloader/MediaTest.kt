@@ -18,6 +18,12 @@ class MediaTest {
         assertEquals("140", v.audio!!.formats); assertEquals("YouTube, 1:04", v.sub)
     }
 
+    @Test fun `more than 1080p has its own row and is not the best`() {
+        val v = Media.read("""{"title":"A","formats":[$sound,${f("k4", 2160, "vp9", "none", 1500)},${f("h1080", 1080, "avc1", "none", 17)},${f("h480", 480, "avc1", "none", 4)}]}""", yt).videos.single()
+        assertEquals(listOf(Media.LARGER to "k4+140", 0 to "h1080+140", 1 to "h480+140"), v.choices.map { it.first to it.second.formats })
+        assertEquals("4K, 2160p", Media.name(Media.LARGER, 2160)); assertEquals("h1080+140", v.byTier[0].formats)
+    }
+
     @Test fun `a small video has one size, also for medium and small`() {
         val v = Media.read("""{"title":"A","formats":[${f("b", 240, "avc1", "mp4a", 2)}]}""", yt).videos.single()
         assertEquals(1, v.choices.size); assertEquals(3, v.byTier.size); assertEquals("b", v.byTier[2].formats)
