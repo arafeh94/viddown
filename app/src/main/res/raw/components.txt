@@ -1,4 +1,4 @@
-VidDown is free software under the GNU General Public License, version 3. It comes with no warranty. Whoever gets the app may also have its source code: ask the person who gave it to you.
+VidDown is free software under the GNU General Public License, version 3. It comes with no warranty. Its source code is at github.com/arafeh94/viddown.
 
 VidDown starts these programs, which are packed with it.
 
@@ -30,7 +30,7 @@ Readline, GDBM: GPL 3 or later
 zlib, bzip2, zstd, libpng, SQLite, XZ: their own free licences
 Kotlin: Apache 2.0
 
-Source code
+Source code of what is packed
 github.com/yt-dlp/yt-dlp
 github.com/deniscerri/ytdlnis-packages
 github.com/termux/termux-packages

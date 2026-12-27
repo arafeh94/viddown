@@ -13,15 +13,16 @@ android {
         minSdk = 29 // MediaStore can save to Movies and Music without a storage permission from here on
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1"
+        versionName = "1.0"
     }
 
-    // One APK per processor: arm64 for phones, x86_64 for the emulator.
+    // Phones are arm64, and the store takes one APK. With -Pemulator there is a second one, x86_64.
     splits {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a", "x86_64")
+            include("arm64-v8a")
+            if (providers.gradleProperty("emulator").isPresent) include("x86_64")
             isUniversalApk = false
         }
     }
@@ -36,6 +37,11 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = false // nearly all of the size is Python and ffmpeg, which it can't shrink
+        }
     }
     buildFeatures {
         buildConfig = true
