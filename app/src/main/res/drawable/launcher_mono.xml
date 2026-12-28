@@ -1,5 +1,10 @@
-<!-- Made from Designs/viddown/source/icons.py, idea 1 -->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One-colour launcher icon: the shapes of the colour one, with gaps between the parts -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M32.19,40.18 L54.00,27.58 L75.67,40.18 L75.67,44.11 L54.00,56.57 L32.19,44.11 Z M49.26,32.87 L49.26,46.14 L64.43,39.37 Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M27.18,49.67 L27.18,57.52 L54.00,72.97 L80.82,57.52 L80.82,49.67 L54.00,65.11 Z" />
+    <group android:translateX="25.38" android:translateY="25.38" android:scaleX="0.22359" android:scaleY="0.22359">
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M28.6,82.2Q14,56 44,56H192Q222,56 207.4,82.2L132.6,215.8Q118,242 103.4,215.8ZM110,86V146.69L93.66,130.34A8,8 0 0 0 82.34,141.66L112.34,171.66A8,8 0 0 0 123.66,171.66L153.66,141.66A8,8 0 0 0 142.34,130.34L126,146.69V86A8,8 0 0 0 110,86Z" />
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M54,46V44Q54,14 80.2,28.6L111.3,46Z" />
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M208.6,100.5L213.8,103.4Q240,118 213.8,132.6L180.05,151.5Z" />
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M54,148.1V192Q54,222 80.2,207.4L85.6,204.4Z" />
+    </group>
 </vector>
