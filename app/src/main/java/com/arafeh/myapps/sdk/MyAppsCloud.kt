@@ -706,7 +706,7 @@ class Cloud(context: Context, private val listener: CloudListener, database: Str
 
     companion object {
         const val MY_APPS = "com.arafeh.myapps"
-        const val PAGE = "https://ocivm0.tail663633.ts.net:10000"
+        const val PAGE = "https://apps.ngrol.de"
         /** What fits in an item everywhere, also with an older server or My Apps. [itemLimit] is what fits now. */
         const val MAX_ITEM = 512 * 1024
         internal const val AUTHORITY = "com.arafeh.myapps.cloud"

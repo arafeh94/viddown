@@ -12,8 +12,8 @@ android {
         applicationId = "com.arafeh.downloader"
         minSdk = 29 // MediaStore can save to Movies and Music without a storage permission from here on
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.1.2"
+        versionCode = 5
+        versionName = "1.1.3"
     }
 
     // Phones are arm64, and the store takes one APK. With -Pemulator there is a second one, x86_64.
